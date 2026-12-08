@@ -1,0 +1,204 @@
+(function () {
+  'use strict';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Header & Mobile-Menü ---------- */
+  var header = document.querySelector('.site-header');
+  var toggle = document.querySelector('.nav-toggle');
+  var body = document.body;
+  function onScroll() { header.classList.toggle('scrolled', window.scrollY > 40 && !body.classList.contains('nav-open')); }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  function closeNav() {
+    body.classList.remove('nav-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Menü öffnen');
+    onScroll();
+  }
+  toggle.addEventListener('click', function () {
+    if (body.classList.contains('nav-open')) return closeNav();
+    body.classList.add('nav-open');
+    header.classList.remove('scrolled');
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.setAttribute('aria-label', 'Menü schließen');
+  });
+  document.querySelectorAll('.nav a').forEach(function (a) { a.addEventListener('click', closeNav); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNav(); });
+
+  /* ---------- Scroll-Einblendungen ---------- */
+  var reveals = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && !reduce) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { threshold: 0.14, rootMargin: '0px 0px -50px 0px' });
+    reveals.forEach(function (el) { io.observe(el); });
+  } else reveals.forEach(function (el) { el.classList.add('in'); });
+
+  /* ---------- Zähler ---------- */
+  function countUp(el) {
+    var end = +el.dataset.count, plain = el.hasAttribute('data-plain');
+    var start = plain ? end - 120 : 0, t0 = null, dur = 1800;
+    function step(ts) {
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur), v = Math.round(start + (end - start) * (1 - Math.pow(1 - p, 4)));
+      el.textContent = v;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  var counters = document.querySelectorAll('[data-count]');
+  if ('IntersectionObserver' in window && !reduce) {
+    var co = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { countUp(en.target); co.unobserve(en.target); } });
+    }, { threshold: 0.6 });
+    counters.forEach(function (c) { co.observe(c); });
+  }
+
+  /* ---------- Fallende Blätter im Hero ---------- */
+  var canvas = document.querySelector('.leaves');
+  if (canvas && !reduce) {
+    var ctx = canvas.getContext('2d'), leaves = [], W, H, dpr = Math.min(2, window.devicePixelRatio || 1), running = true;
+    function size() {
+      W = canvas.clientWidth; H = canvas.clientHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function leaf(init) {
+      return {
+        x: Math.random() * W, y: init ? Math.random() * H : -30 - Math.random() * 80,
+        s: 7 + Math.random() * 9, vy: 0.35 + Math.random() * 0.55, sway: 0.6 + Math.random() * 1.2,
+        ph: Math.random() * Math.PI * 2, rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.02,
+        a: 0.35 + Math.random() * 0.45, hue: Math.random() < 0.7 ? '201,164,106' : '214,140,72'
+      };
+    }
+    function drawLeaf(l) {
+      ctx.save();
+      ctx.translate(l.x, l.y); ctx.rotate(l.rot); ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(l.ph)));
+      ctx.fillStyle = 'rgba(' + l.hue + ',' + l.a + ')';
+      ctx.beginPath();
+      ctx.moveTo(0, -l.s);
+      ctx.quadraticCurveTo(l.s * 0.75, 0, 0, l.s);
+      ctx.quadraticCurveTo(-l.s * 0.75, 0, 0, -l.s);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,240,210,' + l.a * 0.5 + ')'; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(0, -l.s * 0.9); ctx.lineTo(0, l.s * 0.9); ctx.stroke();
+      ctx.restore();
+    }
+    function frame() {
+      if (!running) return;
+      ctx.clearRect(0, 0, W, H);
+      leaves.forEach(function (l, i) {
+        l.ph += 0.012; l.y += l.vy; l.x += Math.sin(l.ph) * l.sway * 0.6 + 0.15; l.rot += l.vr + Math.cos(l.ph) * 0.004;
+        if (l.y > H + 30 || l.x > W + 40) leaves[i] = leaf(false);
+        drawLeaf(l);
+      });
+      requestAnimationFrame(frame);
+    }
+    size();
+    var n = W < 640 ? 12 : 22;
+    for (var i = 0; i < n; i++) leaves.push(leaf(true));
+    window.addEventListener('resize', size);
+    new IntersectionObserver(function (e) {
+      var vis = e[0].isIntersecting;
+      if (vis && !running) { running = true; requestAnimationFrame(frame); } else if (!vis) running = false;
+    }).observe(canvas);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- Unterlagen-Checkliste ---------- */
+  var list = document.getElementById('checklist');
+  if (list) {
+    var boxes = list.querySelectorAll('input'), bar = document.getElementById('docs-bar'), cnt = document.getElementById('docs-count');
+    function upd() {
+      var n = [].filter.call(boxes, function (b) { return b.checked; }).length;
+      bar.style.width = (n / boxes.length * 100) + '%';
+      cnt.textContent = n === boxes.length ? 'Alles bereit – wir übernehmen den Rest.' : n + ' von ' + boxes.length + ' bereit';
+    }
+    boxes.forEach(function (b) { b.addEventListener('change', upd); });
+  }
+
+  /* ---------- Bestattungsformen (Tabs mit Auto-Wechsel) ---------- */
+  var forms = document.getElementById('forms');
+  if (forms) {
+    var tabs = forms.querySelectorAll('[role=tab]'), panels = forms.querySelectorAll('.form-panel');
+    var prog = forms.querySelector('.form-progress span'), cur = 0, timer = null, userPicked = false;
+    function show(i, fromUser) {
+      cur = i;
+      tabs.forEach(function (t, k) { t.setAttribute('aria-selected', k === i ? 'true' : 'false'); t.tabIndex = k === i ? 0 : -1; });
+      panels.forEach(function (p, k) { p.classList.toggle('is-active', k === i); });
+      if (fromUser) { userPicked = true; tabs[i].scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' }); }
+      restart();
+    }
+    function restart() {
+      clearTimeout(timer);
+      prog.classList.remove('run'); void prog.offsetWidth;
+      if (userPicked || reduce) { prog.style.width = '0'; return; }
+      prog.classList.add('run');
+      timer = setTimeout(function () { show((cur + 1) % tabs.length); }, 7000);
+    }
+    tabs.forEach(function (t, k) {
+      t.addEventListener('click', function () { show(k, true); });
+      t.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); show((k + 1) % tabs.length, true); tabs[(k + 1) % tabs.length].focus(); }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); var j = (k - 1 + tabs.length) % tabs.length; show(j, true); tabs[j].focus(); }
+      });
+    });
+    // Auto-Wechsel erst starten, wenn der Bereich sichtbar ist
+    new IntersectionObserver(function (e) {
+      if (e[0].isIntersecting) restart(); else { clearTimeout(timer); prog.classList.remove('run'); }
+    }, { threshold: 0.4 }).observe(forms);
+  }
+
+  /* ---------- Zeitleiste füllt sich beim Scrollen ---------- */
+  var tl = document.getElementById('timeline');
+  var tlFill = tl && tl.querySelector('.timeline-line span');
+  var par = document.querySelector('[data-parallax]');
+  function scrollFx() {
+    var vh = window.innerHeight;
+    if (tlFill) {
+      var r = tl.getBoundingClientRect();
+      var p = Math.min(1, Math.max(0, (vh * 0.65 - r.top) / r.height));
+      tlFill.style.height = (p * 100) + '%';
+    }
+    if (par && !reduce) {
+      var rr = par.parentElement.getBoundingClientRect();
+      if (rr.bottom > 0 && rr.top < vh) par.style.transform = 'translate3d(0,' + ((rr.top + rr.height / 2 - vh / 2) * -0.18).toFixed(1) + 'px,0)';
+    }
+  }
+  window.addEventListener('scroll', function () { requestAnimationFrame(scrollFx); }, { passive: true });
+  scrollFx();
+
+  /* ---------- Lichtschein auf Karten ---------- */
+  document.querySelectorAll('.card').forEach(function (c) {
+    c.addEventListener('pointermove', function (e) {
+      var r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+
+  /* ---------- Standorte & Karte ---------- */
+  var map = document.getElementById('map');
+  document.querySelectorAll('.loc-select').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.loc').forEach(function (l) { l.classList.remove('is-active'); l.querySelector('.loc-select').setAttribute('aria-pressed', 'false'); });
+      btn.parentElement.classList.add('is-active');
+      btn.setAttribute('aria-pressed', 'true');
+      map.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(btn.dataset.q) + '&z=15&output=embed';
+    });
+  });
+
+  /* ---------- Kontaktformular (Demo – sendet nichts) ---------- */
+  var form = document.getElementById('contact-form');
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var ok = true;
+      form.querySelectorAll('[required]').forEach(function (f) {
+        var bad = !f.value.trim(); f.classList.toggle('invalid', bad); if (bad) ok = false;
+      });
+      if (!ok) return;
+      form.querySelector('.form-msg').hidden = false;
+      form.reset();
+    });
+  }
+})();
