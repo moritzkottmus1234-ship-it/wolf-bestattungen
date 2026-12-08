@@ -177,13 +177,21 @@
   });
 
   /* ---------- Standorte & Karte ---------- */
-  var map = document.getElementById('map');
+  var map = document.getElementById('map'), mapOn = false;
+  function mapSrc(q) { return 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&z=15&output=embed'; }
+  var mapBtn = document.getElementById('map-load');
+  if (mapBtn) mapBtn.addEventListener('click', function () {
+    var act = document.querySelector('.loc.is-active .loc-select');
+    map.src = act ? mapSrc(act.dataset.q) : map.dataset.src;
+    map.hidden = false; mapOn = true;
+    document.getElementById('map-consent').remove();
+  });
   document.querySelectorAll('.loc-select').forEach(function (btn) {
     btn.addEventListener('click', function () {
       document.querySelectorAll('.loc').forEach(function (l) { l.classList.remove('is-active'); l.querySelector('.loc-select').setAttribute('aria-pressed', 'false'); });
       btn.parentElement.classList.add('is-active');
       btn.setAttribute('aria-pressed', 'true');
-      map.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(btn.dataset.q) + '&z=15&output=embed';
+      if (mapOn) map.src = mapSrc(btn.dataset.q);
     });
   });
 

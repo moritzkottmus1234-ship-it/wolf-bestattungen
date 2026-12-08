@@ -349,3 +349,28 @@ svg{width:1.1em;height:1.1em;flex:none}
   .call-bar{display:flex;align-items:center;justify-content:center;gap:.6em;position:fixed;left:0;right:0;bottom:0;z-index:55;height:58px;background:var(--brass);color:var(--forest);font-weight:700;text-decoration:none;box-shadow:0 -10px 30px -12px rgba(0,0,0,.4);padding-bottom:env(safe-area-inset-bottom)}
   .scroll-hint{display:none}
 }
+
+/* Karte erst nach Klick laden (Datenschutz) */
+.map{position:relative}
+.map-consent{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:32px;background:linear-gradient(160deg,var(--linen),var(--stone))}
+.map-consent>svg{width:40px;height:40px;color:var(--brass-d);margin-bottom:8px}
+.map-consent-title{font-family:var(--serif);font-size:1.7rem;color:var(--ink);margin:0}
+.map-consent p{max-width:360px;color:var(--muted);font-size:.92rem}
+.map-consent a{color:var(--forest)}
+.map-consent .btn{margin-top:8px}
+.foot-links{display:flex;gap:.6em;margin-top:10px!important}
+.foot-links a{text-decoration:underline;text-underline-offset:3px}
+
+/* Rechtstexte */
+.legal{padding:150px 0 110px;background:var(--paper)}
+.legal .wrap{max-width:860px}
+.legal h1{font-size:clamp(2.6rem,6vw,4rem);margin-bottom:.4em}
+.legal h2{font-size:clamp(1.6rem,3vw,2.1rem);margin:2.2em 0 .5em}
+.legal h3{font-size:1.3rem;margin:1.6em 0 .4em;font-family:var(--sans);font-weight:600}
+.legal p,.legal li{color:#3d4642}
+.legal ul{padding-left:1.2em}
+.legal a{color:var(--brass-d)}
+.legal .back{display:inline-flex;align-items:center;gap:.5em;text-decoration:none;font-weight:600;color:var(--forest);margin-bottom:30px}
+.legal .back svg{transform:rotate(180deg)}
+.legal .stand{color:var(--muted);font-size:.9rem;margin-top:3em}
+.legal-page .site-header{background:rgba(251,249,245,.96);color:var(--ink);box-shadow:0 1px 0 var(--stone)}
