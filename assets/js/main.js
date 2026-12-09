@@ -177,23 +177,51 @@
   });
 
   /* ---------- Standorte & Karte ---------- */
-  var map = document.getElementById('map'), mapOn = false;
-  function mapSrc(q) { return 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&z=15&output=embed'; }
-  var mapBtn = document.getElementById('map-load');
-  if (mapBtn) mapBtn.addEventListener('click', function () {
-    var act = document.querySelector('.loc.is-active .loc-select');
-    map.src = act ? mapSrc(act.dataset.q) : map.dataset.src;
-    map.hidden = false; mapOn = true;
-    document.getElementById('map-consent').remove();
+  // Eigener Lageplan (SVG) – keine Verbindung zu Google; Karte und Liste markieren sich gegenseitig
+  var locs = document.querySelectorAll('.loc'), pins = document.querySelectorAll('.pin'), cap = document.getElementById('map-caption');
+  function selectLoc(i) {
+    locs.forEach(function (l) { l.classList.toggle('is-active', +l.dataset.i === i); });
+    pins.forEach(function (p) { p.classList.toggle('is-active', +p.dataset.i === i); });
+    var l = document.querySelector('.loc[data-i="' + i + '"]');
+    if (l && cap) {
+      var name = l.querySelector('b').textContent.replace(/\s+/g, ' ').trim().replace(' Hauptbüro', ' · Hauptbüro');
+      cap.innerHTML = '<b>' + name + '</b> – ' + l.querySelector('span').textContent.split(' · ')[0] + ' · ' + l.querySelector('.loc-person').textContent;
+    }
+  }
+  locs.forEach(function (l) {
+    l.addEventListener('click', function (e) { if (!e.target.closest('a')) selectLoc(+l.dataset.i); });
+    l.addEventListener('mouseenter', function () { if (window.matchMedia('(hover:hover)').matches) selectLoc(+l.dataset.i); });
   });
-  document.querySelectorAll('.loc-select').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      document.querySelectorAll('.loc').forEach(function (l) { l.classList.remove('is-active'); l.querySelector('.loc-select').setAttribute('aria-pressed', 'false'); });
-      btn.parentElement.classList.add('is-active');
-      btn.setAttribute('aria-pressed', 'true');
-      if (mapOn) map.src = mapSrc(btn.dataset.q);
-    });
+  pins.forEach(function (p) {
+    function go() {
+      var i = +p.dataset.i; selectLoc(i);
+      var l = document.querySelector('.loc[data-i="' + i + '"]');
+      if (l && window.innerWidth < 1100) l.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    }
+    p.addEventListener('click', go);
+    p.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
+  if (locs.length) selectLoc(0);
+
+  /* ---------- Abschnitts-Navigation & aktiver Menüpunkt ---------- */
+  var dots = document.querySelector('.section-dots');
+  var secs = document.querySelectorAll('main section[data-label]');
+  if ('IntersectionObserver' in window && secs.length) {
+    var so = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var id = en.target.id;
+        document.querySelectorAll('.section-dots a').forEach(function (a) { a.classList.toggle('is-current', a.dataset.for === id); });
+        document.querySelectorAll('.nav ul a').forEach(function (a) { a.classList.toggle('is-current', a.getAttribute('href') === '#' + id); });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    secs.forEach(function (s) { so.observe(s); });
+  }
+  if (dots) {
+    var heroEl = document.querySelector('.hero');
+    var toggleDots = function () { dots.classList.toggle('show', window.scrollY > heroEl.offsetHeight * 0.7); };
+    window.addEventListener('scroll', toggleDots, { passive: true }); toggleDots();
+  }
 
   /* ---------- Kontaktformular (Demo – sendet nichts) ---------- */
   var form = document.getElementById('contact-form');
