@@ -233,8 +233,96 @@
         var bad = !f.value.trim(); f.classList.toggle('invalid', bad); if (bad) ok = false;
       });
       if (!ok) return;
-      form.querySelector('.form-msg').hidden = false;
+      var data = { name: form.elements.name.value.trim(), tel: form.elements.tel.value.trim(), email: form.elements.email.value.trim(), thema: form.elements.thema.value, msg: form.elements.msg.value.trim() };
+      showAiPreview(data);
       form.reset();
     });
+  }
+
+  /* ---------- KI-Antwort-Vorschau (Demo – simuliert, versendet nichts) ---------- */
+  var dlg = document.getElementById('ai-preview');
+  if (dlg) {
+    dlg.querySelector('.ai-close').addEventListener('click', function () { dlg.close(); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+  }
+  var runId = 0;
+  function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' Uhr'; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, reduce ? 0 : ms); }); }
+  function offerTable(rows) {
+    var w = document.createElement('div'); w.className = 'ai-offer';
+    var t = document.createElement('table');
+    t.innerHTML = '<thead><tr><th>Leistung</th><th>Preis</th></tr></thead>';
+    var tb = document.createElement('tbody');
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td');
+      a.textContent = r; b.innerHTML = '<span class="ai-price">laut Preisliste</span>';
+      tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
+    });
+    t.appendChild(tb); w.appendChild(t); return w;
+  }
+  function buildReply(d) {
+    var first = 'Guten Tag ' + d.name + ',\n\nvielen Dank für Ihre Nachricht und Ihr Vertrauen.';
+    var echo = d.msg ? '\nSie schrieben uns: „' + d.msg + '“\n' : '';
+    var sign = '\nMit herzlichen Grüßen\nDaniel Vettrich\nBestattungshaus Wolf · Augustinerstraße 42 · 99084 Erfurt\nTelefon 0361 – 59 80 00';
+    if (d.thema === 'Vorsorgegespräch') return {
+      subject: 'Ihr Vorsorgegespräch beim Bestattungshaus Wolf – unser Angebot',
+      parts: [first + echo,
+        '\nEs ist ein wertvoller Schritt, die eigene Bestattung zu Lebzeiten zu regeln – Sie nehmen Ihren Angehörigen damit viel Verantwortung und Unsicherheit ab. Gern beraten wir Sie unverbindlich und in Ruhe an einem unserer sechs Standorte.\n\nFür eine erste Orientierung haben wir Ihnen die üblichen Bausteine einer Bestattungsvorsorge zusammengestellt:',
+        offerTable(['Persönliches Vorsorgegespräch (unverbindlich)', 'Wahl der Bestattungsform – z. B. Erd-, Feuer- oder Baumbestattung', 'Gestaltung der Trauerfeier & Trauermusik', 'Übernahme aller Formalitäten im Ernstfall']),
+        'Den genauen Betrag stellen wir Ihnen nach Ihren Wünschen persönlich zusammen. Wir rufen Sie unter ' + d.tel + ' an, um einen Termin zu vereinbaren – oder Sie melden sich direkt bei uns.\n' + sign]
+    };
+    if (d.thema === 'Rückruf erbeten') return {
+      subject: 'Ihr Rückrufwunsch beim Bestattungshaus Wolf',
+      parts: [first + echo,
+        '\nWir haben Ihren Rückrufwunsch erhalten und melden uns persönlich unter ' + d.tel + ' bei Ihnen. Sollte es eilig sein – etwa in einem Trauerfall –, rufen Sie uns bitte direkt an: 0361 – 59 80 00.\n\nDamit Sie sich schon einen Überblick verschaffen können, finden Sie hier die Leistungen, bei denen wir Sie begleiten:',
+        offerTable(['Beratung & Organisation der Bestattung', 'Überführung des Verstorbenen', 'Trauerfeier, Dekoration & Trauermusik', 'Formalitäten & Behördengänge']),
+        sign]
+    };
+    return {
+      subject: 'Ihre Anfrage beim Bestattungshaus Wolf – unser Angebot',
+      parts: [first + echo,
+        '\nGern beraten wir Sie persönlich – nicht anonym, sondern im Gespräch. Für eine erste Orientierung haben wir Ihnen die wichtigsten Leistungen zusammengestellt:',
+        offerTable(['Beratung & Organisation der Bestattung', 'Überführung des Verstorbenen', 'Bestattungsform nach Ihren Wünschen', 'Trauerfeier, Dekoration & Trauermusik', 'Formalitäten & Behördengänge']),
+        'Das genaue Angebot passen wir gemeinsam mit Ihnen an. Wir melden uns unter ' + d.tel + ' bei Ihnen.\n' + sign]
+    };
+  }
+  async function typeInto(el, text, id) {
+    if (reduce) { el.appendChild(document.createTextNode(text)); return; }
+    var node = document.createTextNode(''); el.appendChild(node);
+    for (var i = 0; i < text.length; i += 3) {
+      if (id !== runId) return;
+      node.data = text.slice(0, i + 3);
+      await wait(12);
+    }
+    node.data = text;
+  }
+  async function showAiPreview(d) {
+    if (!dlg) return;
+    var id = ++runId, now = new Date(), later = new Date(now.getTime() + 3600e3);
+    document.getElementById('ai-t0').textContent = hhmm(now);
+    document.getElementById('ai-t1').textContent = 'bis ' + hhmm(later);
+    document.getElementById('ai-t2').textContent = hhmm(later);
+    var tl = dlg.querySelectorAll('.ai-timeline li');
+    tl.forEach(function (li) { li.classList.remove('done'); });
+    var reply = buildReply(d);
+    document.getElementById('ai-to').textContent = d.name + ' <' + d.email + '>';
+    document.getElementById('ai-subject').textContent = reply.subject;
+    var body = document.getElementById('ai-body');
+    body.innerHTML = '<span class="typing"><i></i><i></i><i></i> KI schreibt die Antwort …</span>';
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    tl[0].classList.add('done');
+    await wait(1400); if (id !== runId) return;
+    tl[1].classList.add('done');
+    body.innerHTML = '';
+    for (var k = 0; k < reply.parts.length; k++) {
+      var p = reply.parts[k];
+      if (typeof p === 'string') await typeInto(body, p, id); else { body.appendChild(p); await wait(500); }
+      if (id !== runId) return;
+    }
+    var note = document.createElement('span'); note.className = 'ai-note';
+    note.textContent = 'Diese Antwort wurde mit KI-Unterstützung erstellt.';
+    body.appendChild(note);
+    await wait(400); tl[2].classList.add('done');
+    await wait(700); tl[3].classList.add('done');
   }
 })();

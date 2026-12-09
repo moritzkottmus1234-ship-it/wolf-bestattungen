@@ -384,6 +384,7 @@
           <label>Name<input name="name" required autocomplete="name"></label>
           <label>Telefon<input name="tel" type="tel" required autocomplete="tel"></label>
         </div>
+        <label>E-Mail<input name="email" type="email" required autocomplete="email"></label>
         <label>Anliegen
           <select name="thema">
             <option>Vorsorgegespräch</option>
@@ -393,12 +394,37 @@
         </label>
         <label>Ihre Nachricht<textarea name="msg" rows="4" placeholder="Wann dürfen wir Sie erreichen?"></textarea></label>
         <button class="btn btn-gold btn-lg" type="submit">Anfrage senden <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
-        <p class="form-msg" role="status" hidden>Vielen Dank. In der fertigen Website geht Ihre Anfrage direkt an das Bestattungshaus Wolf. (Design-Entwurf – es wurde nichts gesendet.)</p>
+        <p class="ai-hint"><span class="ai-badge">KI</span>Demo: Nach dem Absenden sehen Sie, wie die automatische Antwort mit Angebot aussehen würde. Es wird nichts versendet.</p>
       </form>
     </div>
   </section>
 
 </main>
+
+<dialog class="ai-dialog" id="ai-preview" aria-labelledby="ai-title">
+  <div class="ai-head">
+    <div>
+      <p class="ai-kicker"><span class="ai-badge">KI</span>Vorschau · Demo-Funktion</p>
+      <h3 id="ai-title">So würde Ihre Antwort aussehen</h3>
+    </div>
+    <button class="ai-close" type="button" aria-label="Vorschau schließen">&times;</button>
+  </div>
+  <ol class="ai-timeline" id="ai-timeline">
+    <li data-step="0"><b>Anfrage eingegangen</b><span id="ai-t0"></span></li>
+    <li data-step="1"><b>KI erstellt Antwort mit Angebot</b><span>aus Leistungen &amp; Preisliste</span></li>
+    <li data-step="2"><b>Herr Wolf kann prüfen oder stoppen</b><span id="ai-t1"></span></li>
+    <li data-step="3"><b>Automatischer Versand</b><span id="ai-t2"></span></li>
+  </ol>
+  <div class="ai-mail">
+    <div class="ai-mail-meta">
+      <p><span>Von</span>Bestattungshaus Wolf &lt;anfrage@wolf-bestattungen.de&gt;</p>
+      <p><span>An</span><em id="ai-to"></em></p>
+      <p><span>Betreff</span><b id="ai-subject"></b></p>
+    </div>
+    <div class="ai-mail-body" id="ai-body" aria-live="polite"></div>
+  </div>
+  <p class="ai-foot">Dies ist eine Simulation für den Design-Entwurf. In der fertigen Lösung schreibt eine KI die Antwort auf Grundlage der echten Leistungen und Preisliste des Bestattungshauses Wolf – Preise werden nie erfunden.</p>
+</dialog>
 
 <nav class="section-dots" aria-label="Abschnitte">
   <a href="#trauerfall" data-for="trauerfall"><span>Im Trauerfall</span></a>
